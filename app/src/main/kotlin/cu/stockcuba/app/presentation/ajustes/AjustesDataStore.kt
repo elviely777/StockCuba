@@ -9,6 +9,7 @@ import cu.stockcuba.app.domain.model.DomainError
 import cu.stockcuba.app.domain.model.Result
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.doublePreferencesKey
@@ -59,6 +60,10 @@ class AjustesDataStore @Inject constructor(
         val PERMISO_VENDEDOR_EDITAR_VENTAS_KEY = booleanPreferencesKey("permiso_vendedor_editar_ventas")
         val PERMISO_VENDEDOR_EDITAR_PRODUCTOS_KEY = booleanPreferencesKey("permiso_vendedor_editar_productos")
         val PERMISO_VENDEDOR_AJUSTAR_INVENTARIO_KEY = booleanPreferencesKey("permiso_vendedor_ajustar_inventario")
+
+        // Licenciamiento Offline (30 días)
+        val DEVICE_UNIQUE_ID_KEY = stringPreferencesKey("device_unique_id")
+        val LICENCIA_EXPIRACION_KEY = stringPreferencesKey("licencia_expiracion")
     }
 
     val nombreNegocio: Flow<String> = dataStore.data
@@ -154,6 +159,20 @@ class AjustesDataStore @Inject constructor(
         .map { it[PERMISO_VENDEDOR_AJUSTAR_INVENTARIO_KEY] ?: false }
         .distinctUntilChanged()
 
+    // Licenciamiento Offline (Flows)
+    val deviceUniqueId: Flow<String> = dataStore.data
+        .map { prefs ->
+            prefs[DEVICE_UNIQUE_ID_KEY] ?: "SC-" + java.util.UUID.randomUUID().toString().take(8).uppercase()
+        }
+        .distinctUntilChanged()
+
+    val licenciaExpiracion: Flow<String> = dataStore.data
+        .map { prefs ->
+            prefs[LICENCIA_EXPIRACION_KEY] ?: java.time.LocalDate.now().plusDays(30)
+                .format(java.time.format.DateTimeFormatter.ofPattern("yyyyMMdd"))
+        }
+        .distinctUntilChanged()
+
     suspend fun guardarNombreNegocio(nombre: String): Result<Unit> = guardarDato(NOMBRE_NEGOCIO_KEY, nombre)
     suspend fun guardarDireccion(direccion: String): Result<Unit> = guardarDato(DIRECCION_KEY, direccion)
     suspend fun guardarTelefono(telefono: String): Result<Unit> = guardarDato(TELEFONO_KEY, telefono)
@@ -174,6 +193,18 @@ class AjustesDataStore @Inject constructor(
     suspend fun guardarPermisoVendedorAjustarInventario(permitido: Boolean): Result<Unit> = guardarDato(PERMISO_VENDEDOR_AJUSTAR_INVENTARIO_KEY, permitido)
 
     suspend fun guardarEstadoNegocio(estado: String): Result<Unit> = guardarDato(ESTADO_NEGOCIO_KEY, estado)
+
+    suspend fun guardarLicenciaExpiracion(fechaYyyyMmDd: String): Result<Unit> = guardarDato(LICENCIA_EXPIRACION_KEY, fechaYyyyMmDd)
+
+    suspend fun getOrGenerateDeviceUniqueId(): String {
+        val prefs = dataStore.data.first()
+        var id = prefs[DEVICE_UNIQUE_ID_KEY]
+        if (id.isNullOrBlank()) {
+            id = "SC-" + java.util.UUID.randomUUID().toString().take(8).uppercase()
+            guardarDato(DEVICE_UNIQUE_ID_KEY, id)
+        }
+        return id
+    }
 
     suspend fun guardarImpresora(mac: String, nombre: String): Result<Unit> {
         return try {

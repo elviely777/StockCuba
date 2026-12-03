@@ -124,9 +124,18 @@ class ReportRepositoryImpl @Inject constructor(
                 acumulado.ganancia += datos.unidades * margenUnitario
             }
 
-            // ---- Valor de inventario restante (IPB / IPC) ----
-            val ipb = productosActivos.sumOf { it.stockActual * it.precioVenta }
-            val ipc = productosActivos.sumOf { it.stockActual * it.costoUnitario }
+            // ---- Valor de inventario general (Stock total registrado) ----
+            val ipb = productosActivos.sumOf { p ->
+                val vendidas = ventasPorProducto[p.id]?.unidades ?: 0
+                val stockTotal = p.stockActual + vendidas
+                val precioEfectivo = p.precioTransferencia?.takeIf { t -> t > 0 } ?: p.precioVenta
+                stockTotal * precioEfectivo
+            }
+            val ipc = productosActivos.sumOf { p ->
+                val vendidas = ventasPorProducto[p.id]?.unidades ?: 0
+                val stockTotal = p.stockActual + vendidas
+                stockTotal * p.costoUnitario
+            }
             val utilidadProyectada = ipb - ipc
             val productosStockBajo = productosActivos.filter { it.stockBajo }
 
@@ -556,7 +565,7 @@ class ReportRepositoryImpl @Inject constructor(
                     writeRow(listOf("Fecha de Corte:", LocalDate.now().format(DateTimeFormatter.ofPattern("dd/MM/yyyy"))))
                     writeRow(listOf(""))
 
-                    val ipb = productos.sumOf { it.stockActual * it.precioVenta }
+                    val ipb = productos.sumOf { it.stockActual * (it.precioTransferencia?.takeIf { t -> t > 0 } ?: it.precioVenta) }
                     val ipc = productos.sumOf { it.stockActual * it.costoUnitario }
 
                     writeRow(listOf("=== VALORACIÓN TOTAL ==="))

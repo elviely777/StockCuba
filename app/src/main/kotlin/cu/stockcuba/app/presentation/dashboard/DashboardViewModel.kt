@@ -152,10 +152,20 @@ class DashboardViewModel @Inject constructor(
 
         val gananciaReal = totalVendido - totalGastos - totalGastosOperativos
 
-        // IPB e IPC (T66)
+        // IPB e IPC (T66) - Cálculo general basado en stock total registrado (stock actual + ventas históricas)
+        val allVentasItems = allVentas.flatMap { it.items }
+        val ventasPorProducto = allVentasItems.groupBy { it.productoId }.mapValues { entry -> entry.value.sumOf { it.cantidad } }
+
         val activeProductos = allProductos.filter { it.activo }
-        val ipb = activeProductos.sumOf { it.stockActual * it.precioVenta }
-        val ipc = activeProductos.sumOf { it.stockActual * it.costoUnitario }
+        val ipb = activeProductos.sumOf { producto ->
+            val stockTotal = producto.stockActual + (ventasPorProducto[producto.id] ?: 0)
+            val precioVentaEfectivo = producto.precioTransferencia?.takeIf { t -> t > 0 } ?: producto.precioVenta
+            stockTotal * precioVentaEfectivo
+        }
+        val ipc = activeProductos.sumOf { producto ->
+            val stockTotal = producto.stockActual + (ventasPorProducto[producto.id] ?: 0)
+            stockTotal * producto.costoUnitario
+        }
         val gananciaProyectada = ipb - ipc
 
         val topProducto = periodVentas.flatMap { it.items }
