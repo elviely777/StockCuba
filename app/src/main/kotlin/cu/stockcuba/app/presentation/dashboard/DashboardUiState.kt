@@ -64,6 +64,11 @@ sealed interface DashboardUiState {
         val ultimoCierre: CierreDiario? = null,
         val ultimoCierreMensual: cu.stockcuba.app.domain.model.CierreMensual? = null,
         val monedaBase: Moneda = Moneda.CUP,
+        val tasaUSD: Double = 320.0,
+        val tasaMLC: Double = 300.0,
+        val tasaEUR: Double = 330.0,
+        val ultimaSincronizacionTasas: String = "Nunca",
+        val isActualizandoTasas: Boolean = false,
         val isLoading: Boolean = false
     ) : DashboardUiState
 

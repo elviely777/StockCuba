@@ -34,14 +34,17 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.AdminPanelSettings
 import androidx.compose.material.icons.filled.AutoGraph
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.CurrencyExchange
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.LockClock
 import androidx.compose.material.icons.filled.Payments
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.RocketLaunch
 import androidx.compose.material.icons.filled.Sell
 import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material.icons.filled.TrendingUp
 import androidx.compose.material.icons.filled.WarningAmber
 import androidx.compose.material3.AlertDialog
@@ -299,6 +302,9 @@ fun DashboardScreen(
                     onCerrarTurno = {
                         forcedRoleForSwitch = null
                         viewModel.cambiarRol(RolUsuario.UNDEFINED)
+                    },
+                    onActualizarTasas = {
+                        viewModel.actualizarTasasDesdeElToque()
                     }
                 )
             }
@@ -333,7 +339,8 @@ fun DashboardContenidoFull(
     onNavigateToInventario: () -> Unit,
     onNavigateToGastos: () -> Unit,
     onCambiarRol: (RolUsuario) -> Unit,
-    onCerrarTurno: () -> Unit
+    onCerrarTurno: () -> Unit,
+    onActualizarTasas: () -> Unit
 ) {
     val isDueno = state.rolActual == RolUsuario.DUENO
     val moneda = state.monedaBase
@@ -352,6 +359,17 @@ fun DashboardContenidoFull(
                 onExportar = onExportar,
                 onCambiarRol = onCambiarRol,
                 onCerrarTurno = onCerrarTurno
+            )
+        }
+
+        item {
+            ElToqueTasasCard(
+                tasaUSD = state.tasaUSD,
+                tasaMLC = state.tasaMLC,
+                tasaEUR = state.tasaEUR,
+                ultimaSincronizacion = state.ultimaSincronizacionTasas,
+                isActualizando = state.isActualizandoTasas,
+                onActualizar = onActualizarTasas
             )
         }
 
@@ -1531,6 +1549,99 @@ fun PantallaErrorDashboard(message: String) {
                 textAlign = TextAlign.Center
             )
         }
+    }
+}
+
+@Composable
+fun ElToqueTasasCard(
+    tasaUSD: Double,
+    tasaMLC: Double,
+    tasaEUR: Double,
+    ultimaSincronizacion: String,
+    isActualizando: Boolean,
+    onActualizar: () -> Unit
+) {
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp),
+        color = ScColors.panel,
+        shape = Shape.Mediano,
+        border = BorderStroke(1.dp, ScColors.borde)
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Icon(
+                        imageVector = Icons.Default.CurrencyExchange,
+                        contentDescription = null,
+                        tint = ScColors.acento,
+                        modifier = Modifier.size(20.dp)
+                    )
+                    Text(
+                        text = "Tasas de El Toque (Informales)",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = ScColors.texto
+                    )
+                }
+
+                IconButton(
+                    onClick = onActualizar,
+                    enabled = !isActualizando,
+                    modifier = Modifier.size(32.dp)
+                ) {
+                    if (isActualizando) {
+                        CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp, color = ScColors.acento)
+                    } else {
+                        Icon(
+                            imageVector = Icons.Default.Sync,
+                            contentDescription = "Actualizar tasas",
+                            tint = ScColors.acento,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                }
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceAround
+            ) {
+                TasaBadge("🇺🇸 USD", tasaUSD)
+                TasaBadge("💳 MLC", tasaMLC)
+                TasaBadge("🇪🇺 EUR", tasaEUR)
+            }
+
+            Text(
+                text = "Actualizado: $ultimaSincronizacion",
+                style = MaterialTheme.typography.bodySmall,
+                color = ScColors.textoSecundario,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+    }
+}
+
+@Composable
+fun TasaBadge(label: String, valor: Double) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(text = label, style = MaterialTheme.typography.labelMedium, color = ScColors.textoSecundario)
+        Spacer(modifier = Modifier.height(2.dp))
+        Text(
+            text = "%,.0f CUP".format(java.util.Locale.US, valor),
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold,
+            color = ScColors.texto
+        )
     }
 }
 

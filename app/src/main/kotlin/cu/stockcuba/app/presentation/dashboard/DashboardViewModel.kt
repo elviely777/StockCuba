@@ -35,11 +35,33 @@ class DashboardViewModel @Inject constructor(
     val securityRepository: cu.stockcuba.app.domain.security.SecurityRepository,
     private val ajustesDataStore: cu.stockcuba.app.presentation.ajustes.AjustesDataStore,
     private val obtenerProductosBajoStockUseCase: ObtenerProductosBajoStockUseCase,
-    private val obtenerResumenDelDiaUseCase: ObtenerResumenDelDiaUseCase
+    private val obtenerResumenDelDiaUseCase: ObtenerResumenDelDiaUseCase,
+    private val elToqueRepository: cu.stockcuba.app.data.repository.ElToqueRepository
 ) : ViewModel() {
 
     private val _timeRange = MutableStateFlow(DashboardTimeRange.HOY)
     val timeRange = _timeRange.asStateFlow()
+
+    private val _isActualizandoTasas = MutableStateFlow(false)
+    val isActualizandoTasas = _isActualizandoTasas.asStateFlow()
+
+    fun actualizarTasasDesdeElToque() {
+        viewModelScope.launch {
+            _isActualizandoTasas.value = true
+            val result = elToqueRepository.obtenerTasasActuales()
+            if (result is cu.stockcuba.app.domain.model.Result.Success) {
+                val rates = result.value
+                if (rates.usd > 0) ajustesDataStore.guardarTasaUSD(rates.usd)
+                if (rates.mlc > 0) ajustesDataStore.guardarTasaMLC(rates.mlc)
+                if (rates.eur > 0) ajustesDataStore.guardarTasaEUR(rates.eur)
+
+                val timeStr = java.time.LocalDateTime.now()
+                    .format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm"))
+                ajustesDataStore.guardarUltimaSincronizacionTasas(timeStr)
+            }
+            _isActualizandoTasas.value = false
+        }
+    }
 
     val uiState: StateFlow<DashboardUiState> = combine(
         _timeRange,
@@ -60,7 +82,9 @@ class DashboardViewModel @Inject constructor(
         ventaRepository.getDailyTotalsBlended(
             LocalDate.now().minusDays(30).atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli(),
             LocalDate.now().atTime(23, 59, 59).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
-        )
+        ),
+        ajustesDataStore.ultimaSincronizacionTasas,
+        _isActualizandoTasas
     ) { array ->
         val range = array[0] as DashboardTimeRange
         val productosBajoStock = array[1] as List<Producto>
@@ -77,6 +101,8 @@ class DashboardViewModel @Inject constructor(
         val allGastos = array[12] as List<cu.stockcuba.app.domain.model.Gasto>
         val activeClientes = array[13] as List<cu.stockcuba.app.domain.model.Cliente>
         val blendedTotalsMap = array[14] as Map<Long, Double>
+        val ultimaSincronizacionTasas = array[15] as String
+        val isActualizandoTasas = array[16] as Boolean
 
         val tasas = mapOf(
             cu.stockcuba.app.domain.model.Moneda.USD to tasaUSD,
@@ -252,6 +278,11 @@ class DashboardViewModel @Inject constructor(
             tendenciaVentas = tendenciaVentas,
             ultimoCierre = cierreHoy,
             ultimoCierreMensual = cierreMensual,
+            tasaUSD = tasaUSD,
+            tasaMLC = tasaMLC,
+            tasaEUR = tasaEUR,
+            ultimaSincronizacionTasas = ultimaSincronizacionTasas,
+            isActualizandoTasas = isActualizandoTasas,
             isLoading = false
         )
     }.stateIn(

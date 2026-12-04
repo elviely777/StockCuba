@@ -19,7 +19,7 @@ android {
     // Version management
     val versionMajor = 1
     val versionMinor = 8
-    val versionPatch = 1
+    val versionPatch = 2
     val computedVersionCode = versionMajor * 10000 + versionMinor * 100 + versionPatch
     val computedVersionName = "$versionMajor.$versionMinor.$versionPatch"
 

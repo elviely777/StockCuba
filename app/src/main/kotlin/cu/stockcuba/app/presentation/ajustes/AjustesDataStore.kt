@@ -64,6 +64,9 @@ class AjustesDataStore @Inject constructor(
         // Licenciamiento Offline (30 días)
         val DEVICE_UNIQUE_ID_KEY = stringPreferencesKey("device_unique_id")
         val LICENCIA_EXPIRACION_KEY = stringPreferencesKey("licencia_expiracion")
+
+        // Sincronización Tasas El Toque
+        val ULTIMA_SINCRONIZACION_TASAS_KEY = stringPreferencesKey("ultima_sincronizacion_tasas")
     }
 
     val nombreNegocio: Flow<String> = dataStore.data
@@ -173,6 +176,10 @@ class AjustesDataStore @Inject constructor(
         }
         .distinctUntilChanged()
 
+    val ultimaSincronizacionTasas: Flow<String> = dataStore.data
+        .map { prefs -> prefs[ULTIMA_SINCRONIZACION_TASAS_KEY] ?: "Nunca" }
+        .distinctUntilChanged()
+
     suspend fun guardarNombreNegocio(nombre: String): Result<Unit> = guardarDato(NOMBRE_NEGOCIO_KEY, nombre)
     suspend fun guardarDireccion(direccion: String): Result<Unit> = guardarDato(DIRECCION_KEY, direccion)
     suspend fun guardarTelefono(telefono: String): Result<Unit> = guardarDato(TELEFONO_KEY, telefono)
@@ -205,6 +212,9 @@ class AjustesDataStore @Inject constructor(
         }
         return id
     }
+
+    suspend fun guardarUltimaSincronizacionTasas(fechaHora: String): Result<Unit> =
+        guardarDato(ULTIMA_SINCRONIZACION_TASAS_KEY, fechaHora)
 
     suspend fun guardarImpresora(mac: String, nombre: String): Result<Unit> {
         return try {
