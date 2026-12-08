@@ -9,4 +9,5 @@ plugins {
     alias(libs.plugins.kotlin.serialization) apply false
     alias(libs.plugins.hilt) apply false
     alias(libs.plugins.androidx.room) apply false
+    alias(libs.plugins.jetbrains.compose) apply false
 }

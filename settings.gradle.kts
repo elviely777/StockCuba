@@ -31,3 +31,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "StockCuba"
 include(":app")
+include(":desktop")

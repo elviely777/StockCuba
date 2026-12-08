@@ -6,6 +6,7 @@ compileSdk = "35"
 minSdk = "24"
 targetSdk = "35"
 coreSplashscreen = "1.2.0"
+composeMultiplatform = "1.7.0"
 
 # Core AndroidX
 coreKtx = "1.13.1"
@@ -185,3 +186,4 @@ kotlin-kapt = { id = "org.jetbrains.kotlin.kapt", version.ref = "kotlin" }
 hilt = { id = "com.google.dagger.hilt.android", version.ref = "hilt" }
 google-services = { id = "com.google.gms.google-services", version.ref = "googleServices" }
 androidx-room = { id = "androidx.room", version.ref = "room" }
+jetbrains-compose = { id = "org.jetbrains.compose", version.ref = "composeMultiplatform" }
